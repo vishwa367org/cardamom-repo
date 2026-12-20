@@ -58,6 +58,10 @@ resource "azurerm_linux_virtual_machine" "vms" {
   admin_username = each.value.admin_username
   admin_password = each.value.admin_password
 
+  identity {
+    type= "SystemAssigned"
+  }
+
   network_interface_ids = [ azurerm_network_interface.nics[each.key].id ]
 
   os_disk {
