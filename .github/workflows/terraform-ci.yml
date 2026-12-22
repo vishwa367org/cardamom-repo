@@ -1,0 +1,21 @@
+name: Terraform CI
+on:
+  pull_request:
+    branches: [main, develop, 'release/**', 'hotfix/**']
+  push:
+    branches: ['feature/**', 'release/**', 'hotfix/**']
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Terraform validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.16.6
+      - run: terraform -chdir=environment/dev init -backend=false
+      - run: terraform -chdir=environment/dev validate
