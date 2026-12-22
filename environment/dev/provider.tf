@@ -8,6 +8,7 @@ terraform {
 }
 
 provider "azurerm" {
+  resource_provider_registrations = "none"
   features {
     virtual_machine {
       delete_os_disk_on_deletion = true
