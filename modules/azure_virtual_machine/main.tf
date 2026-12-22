@@ -61,6 +61,11 @@ resource "azurerm_linux_virtual_machine" "vms" {
   network_interface_ids           = [azurerm_network_interface.nics[each.key].id]
   custom_data                     = base64encode(file("${path.module}/cloud-init.yaml"))
 
+  lifecycle {
+    # cloud-init is a first-boot configuration. Maintain existing VMs in place.
+    ignore_changes = [custom_data]
+  }
+
   admin_ssh_key {
     username   = each.value.admin_username
     public_key = var.admin_ssh_public_key
