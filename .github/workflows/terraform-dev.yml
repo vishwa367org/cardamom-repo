@@ -1,0 +1,46 @@
+name: Terraform Dev
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+concurrency:
+  group: terraform-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/develop'
+    environment: dev
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: environment/dev
+    env:
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      ARM_USE_OIDC: 'true'
+      TF_IN_AUTOMATION: 'true'
+      TF_VAR_acr_name: ${{ vars.ACR_NAME }}
+      TF_VAR_admin_ssh_public_key: ${{ vars.VM_ADMIN_SSH_PUBLIC_KEY }}
+      TFSTATE_STORAGE_ACCOUNT: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+      TFSTATE_CONTAINER: ${{ vars.TFSTATE_CONTAINER }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.16.6
+      - name: Initialize state
+        run: >
+          terraform init -input=false
+          -backend-config="storage_account_name=${TFSTATE_STORAGE_ACCOUNT:?}"
+          -backend-config="container_name=${TFSTATE_CONTAINER:?}"
+      - run: terraform plan -input=false -lock-timeout=5m -out=dev.tfplan
+      - run: terraform apply -input=false -lock-timeout=5m dev.tfplan
